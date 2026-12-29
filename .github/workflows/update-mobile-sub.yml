@@ -1,0 +1,159 @@
+name: Update Mobile Subscriptions
+
+on:
+  schedule:
+    # 每 4 小时自动更新一次（UTC 0/4/8/12/16/20 点 = 北京时间 8/12/16/20/0/4 点）
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      node_limit:
+        description: '最多保留节点数（默认 80）'
+        required: false
+        default: '80'
+      max_per_subnet:
+        description: '同一 /24 网段最大保留数（默认 4）'
+        required: false
+        default: '4'
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'routing.yaml'
+      - 'lib/build_mobile_sub.py'
+      - '.github/workflows/update-mobile-sub.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-mobile-sub
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet --upgrade PyYAML
+
+      - name: Cache mihomo binary and GeoIP database
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: .ci-tools
+          key: mihomo-tools-v1-${{ hashFiles('.github/workflows/update-mobile-sub.yml') }}
+
+      - name: Download Linux mihomo and country.mmdb (if not cached)
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-tools
+          python3 - <<'PY'
+          import gzip, json, os, re, shutil, urllib.request
+
+          headers = {'User-Agent': 'proxykit-mobile-ci'}
+          token = os.environ.get('GH_TOKEN', '')
+          if token:
+              headers['Authorization'] = f'Bearer {token}'
+
+          def fetch_json(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          def download(url, dst):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=60) as r, open(dst, 'wb') as f:
+                  shutil.copyfileobj(r, f)
+
+          rel = fetch_json('https://api.github.com/repos/MetaCubeX/mihomo/releases/latest')
+          assets = rel.get('assets', [])
+          chosen = None
+          for pat in (
+              r'^mihomo-linux-amd64-compatible-v[0-9.]+\.gz$',
+              r'^mihomo-linux-amd64-v1-v[0-9.]+\.gz$',
+              r'^mihomo-linux-amd64-v[0-9.]+\.gz$',
+          ):
+              for a in assets:
+                  if re.match(pat, a.get('name', '')):
+                      chosen = a
+                      break
+              if chosen:
+                  break
+          if not chosen:
+              names = [a.get('name') for a in assets]
+              raise SystemExit(f'未找到合适的 linux-amd64 mihomo 资产: {names[:20]}')
+
+          print(f'下载 mihomo: {chosen["name"]}')
+          gz_path = '.ci-tools/mihomo.gz'
+          download(chosen['browser_download_url'], gz_path)
+          with gzip.open(gz_path, 'rb') as fi, open('.ci-tools/mihomo', 'wb') as fo:
+              shutil.copyfileobj(fi, fo)
+          os.chmod('.ci-tools/mihomo', 0o755)
+          os.unlink(gz_path)
+
+          mmdb_url = 'https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/country.mmdb'
+          print(f'下载 country.mmdb: {mmdb_url}')
+          download(mmdb_url, '.ci-tools/country.mmdb')
+          PY
+          chmod +x .ci-tools/mihomo
+          .ci-tools/mihomo -v
+
+      - name: Build and validate mobile subscriptions
+        env:
+          INPUT_LIMIT: ${{ github.event.inputs.node_limit || '80' }}
+          INPUT_SUBNET: ${{ github.event.inputs.max_per_subnet || '4' }}
+        run: |
+          set -euo pipefail
+          chmod +x .ci-tools/mihomo
+          python3 lib/build_mobile_sub.py \
+            --routing routing.yaml \
+            --mihomo .ci-tools/mihomo \
+            --mmdb .ci-tools/country.mmdb \
+            --limit "${INPUT_LIMIT}" \
+            --max-per-subnet "${INPUT_SUBNET}" \
+            --min-nodes 5 \
+            --out dist
+
+      - name: Publish artifacts to orphan subs branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -s dist/karing-clash.yaml
+          test -s dist/shadowrocket.txt
+          test -s dist/shadowrocket.conf
+          test -s dist/meta.json
+
+          PUB_DIR=$(mktemp -d)
+          cp -a dist/. "$PUB_DIR/"
+
+          cd "$PUB_DIR"
+          git init -q
+          git checkout -q --orphan subs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          TS=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S +0800')
+          git commit -q -m "chore(subs): update mobile subscriptions ($TS)"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/subs
+
+      - name: Print summary
+        run: |
+          echo "### 构建结果摘要" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat dist/meta.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

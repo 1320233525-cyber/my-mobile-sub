@@ -1,0 +1,99 @@
+# 代理工具分流与更新配置（唯一配置中心，供 lib/proxy_config.py 读取）
+# 修改后运行 `proxyctl restart` 生效；更新节点运行 `bash update.sh`。
+
+# 默认路由：除下面显式规则外，所有流量走 PROXY（保持原行为：MATCH,PROXY）
+default_route: PROXY
+
+# 最多保留多少个测活后的节点
+node_limit: 24
+
+# 分流域名
+pikpak_domains:
+  - pikpak.com
+  - mypikpak.com
+  - pikpak.io
+  - pikpak.me
+  - pikpakdrive.com
+pikpak_keywords:
+  - pikpak
+proxy_domains:
+  - comfy.org
+  - datadoghq.com
+  - datadog.com
+  - sentry.io
+  - google.com
+  - googleapis.com
+  - gstatic.com
+  - googleusercontent.com
+  - firebaseio.com
+  - firebaseapp.com
+  - cloudflare.com
+  - cloudflareclient.com
+  - chatgpt.com
+  - openai.com
+
+# 测速/分组参数
+groups:
+  auto:
+    type: url-test
+    url: https://cloud.comfy.org/assets/favicon.ico
+    interval: 600
+    tolerance: 300
+    lazy: true
+  pikpak:
+    type: url-test
+    url: https://inapp.mypikpak.com/ping
+    interval: 600
+    tolerance: 300
+    lazy: false
+
+# 节点测活参数
+probe:
+  comfy_url: https://cloud.comfy.org/assets/favicon.ico
+  comfy_timeout_ms: 4000
+  pikpak_url: https://inapp.mypikpak.com/ping
+  pikpak_timeout_ms: 5000
+
+# TUN 配置片段（开启 TUN 时追加到 config-tun.yaml）
+tun:
+  enable: true
+  stack: gvisor
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://1.12.12.12/dns-query
+
+# 节点更新
+update:
+  mirror: https://ghproxy.net/
+  sources:
+    - https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml
+    - https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.yml
+  supported_types:
+    - vmess
+    - vless
+    - trojan
+    - ss
+    - ssr
+    - hysteria
+    - hysteria2
+    - http
+    - socks5
+  bad_keywords:
+    - 防范境外势力渗透
+    - 机场推荐
+    - github.com
+    - 剩余流量
+    - 过期
+    - 官网

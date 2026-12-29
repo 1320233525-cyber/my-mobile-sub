@@ -1,0 +1,23 @@
+# 二进制内核、GeoIP 数据库与缓存（勿提交到 GitHub）
+mihomo
+country.mmdb
+cache.db
+.ci-tools/
+
+# 运行时生成的配置、状态、日志与环境文件
+config.yaml
+config-tun.yaml
+env.sh
+*.log
+state/
+dist/
+
+# 历史备份、旧脚本与 macOS App 封装
+backup/
+legacy/
+代理开关.app/
+
+# Python 与 macOS 系统杂项
+__pycache__/
+*.pyc
+.DS_Store
