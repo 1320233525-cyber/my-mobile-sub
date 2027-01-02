@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>免费节点移动端订阅</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1115;color:#e6e8ee;font:14px/1.6 -apple-system,"PingFang SC",sans-serif;padding:24px 16px;max-width:640px;margin:0 auto}
+h1{font-size:18px;margin-bottom:14px;color:#7dd3fc}
+.card{background:#161b24;border:1px solid #232a38;border-radius:12px;padding:16px;margin-bottom:14px}
+.kv{font-size:13px;color:#9aa3b2;margin-bottom:6px}
+.kv b{color:#e6e8ee}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+code{background:#0b0e13;border:1px solid #232a38;border-radius:6px;padding:4px 8px;font-size:12px;color:#86efac;word-break:break-all;flex:1}
+button{background:#2563eb;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;cursor:pointer}
+button:active{opacity:.8}
+.tip{font-size:12px;color:#fbbf24;margin-top:8px}
+</style></head><body>
+<h1>⚡ 免费节点移动端订阅</h1>
+<div class="card">
+  <div class="kv">最近更新（北京时间）：<b>2027-01-03 02:01:44 +08:00</b></div>
+  <div class="kv">Karing / Clash 节点数：<b>80</b>（约 29.4 KB）</div>
+  <div class="kv">Shadowrocket 节点数：<b>80</b>（约 17.6 KB）</div>
+  <div class="kv">协议分布：<b>http: 8 · hysteria2: 4 · ss: 60 · vless: 4 · vmess: 4</b></div>
+  <div class="tip">所有自动测速组均已设为 lazy 按需测速，每次更新仅消耗约 0.03~0.5 MB 流量。</div>
+</div>
+<div class="card">
+  <div class="kv"><b>1. Karing（推荐，原生含 AUTO / PIKPAK 分流，与其他代理 App 物理隔离）</b></div>
+  <div class="row"><code id="u-karing">karing-clash.yaml</code><button onclick="cp('u-karing')">复制链接</button></div>
+</div>
+<div class="card">
+  <div class="kv"><b>2. Shadowrocket 节点订阅（Base64）</b></div>
+  <div class="row"><code id="u-sr">shadowrocket.txt</code><button onclick="cp('u-sr')">复制链接</button></div>
+  <div class="kv" style="margin-top:12px"><b>3. Shadowrocket 分流规则（可选）</b></div>
+  <div class="row"><code id="u-conf">shadowrocket.conf</code><button onclick="cp('u-conf')">复制链接</button></div>
+</div>
+<script>
+const base = location.href.replace(/[^/]*$/, '');
+['u-karing','u-sr','u-conf'].forEach(id => {
+  const el = document.getElementById(id);
+  el.textContent = base + el.textContent;
+});
+function cp(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('已复制：\n' + text));
+}
+</script></body></html>

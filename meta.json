@@ -1,0 +1,32 @@
+{
+  "updated_at": "2027-01-03 02:01:44 +08:00",
+  "parse_stats": {
+    "sources": 2,
+    "raw_total": 682,
+    "kept": 497,
+    "dup_skipped": 156,
+    "invalid_skipped": 29
+  },
+  "probe": {
+    "skipped": false,
+    "comfy_alive": 340,
+    "pikpak_alive": 351,
+    "both_alive": 339
+  },
+  "clash_nodes": 80,
+  "shadowrocket_nodes": 80,
+  "shadowrocket_skipped": 0,
+  "distinct_subnets": 55,
+  "protocols": {
+    "ss": 60,
+    "hysteria2": 4,
+    "http": 8,
+    "vmess": 4,
+    "vless": 4
+  },
+  "sizes_kb": {
+    "karing-clash.yaml": 29.4,
+    "shadowrocket.txt": 17.6,
+    "shadowrocket.conf": 1.6
+  }
+}
